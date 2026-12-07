@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Lecteur de plaques</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b1220;color:#e8eef7;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#111a2c;border-bottom:1px solid #1e2a42}
+header h1{font-size:15px;margin:0;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:#1f6feb;color:#fff;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700}
+select.lang{padding:7px 6px;border-radius:8px;border:1px solid #26344e;background:#182337;color:#e8eef7;font-size:12px}
+#camWrap{position:relative;flex:1;min-height:0;background:#000;overflow:hidden}
+#video{width:100%;height:100%;object-fit:cover;display:block}
+#guide{position:absolute;left:8%;top:36%;width:84%;height:22%;border:2px solid #3ddc84;border-radius:10px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35);pointer-events:none}
+#guide span{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:11px;color:#9fe8c0}
+#status{position:absolute;top:10px;left:10px;right:10px;font-size:12px;background:rgba(8,14,26,.78);padding:6px 10px;border-radius:8px;display:none}
+#status.show{display:block}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s}
+#flash.on{opacity:.55}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;padding:10px 12px;background:#111a2c}
+button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:10px;padding:12px 6px;background:#22304a;color:#e8eef7}
+button:active{transform:scale(.97)}
+button.primary{background:#1f6feb;color:#fff}
+button.warn{background:#8a2c2c}
+#tabs{display:flex;gap:8px;padding:8px 12px 0;background:#111a2c}
+#tabs button{flex:1;font-size:12px;padding:8px;background:#182337}
+#tabs button.on{background:#1f6feb}
+.panel{background:#111a2c;max-height:30vh;overflow:auto;padding:6px 12px 10px}
+.item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1c273c}
+.item img{width:96px;height:54px;object-fit:cover;border-radius:6px;background:#000;flex:none}
+.item .meta{flex:1;min-width:0}
+.item .plate{font-size:17px;font-weight:800;letter-spacing:1px;font-family:ui-monospace,Menlo,monospace}
+.item .sub{font-size:11px;color:#8fa3c0}
+.item .acts{display:flex;flex-direction:column;gap:6px}
+.item .acts button{padding:6px 8px;font-size:11px;background:#22304a}
+.empty{color:#7e90ab;font-size:12px;padding:14px 2px;text-align:center}
+.sheet{position:fixed;inset:0;background:#0b1220;z-index:20;display:none;flex-direction:column}
+.sheet.open{display:flex}
+.sheet header{flex:none}
+.sheet .body{flex:1;overflow:auto;padding:12px}
+.sheet label{display:block;font-size:12px;color:#9fb2cb;margin:14px 0 6px}
+.sheet input,.sheet select{width:100%;padding:11px;border-radius:9px;border:1px solid #26344e;background:#151f33;color:#e8eef7;font:inherit}
+.row{display:flex;gap:8px;margin-top:12px}
+.row>*{flex:1}
+.hint{font-size:11.5px;color:#8fa3c0;line-height:1.5;margin-top:10px}
+.dbitem{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #1c273c;align-items:center}
+.dbitem img{width:84px;height:48px;object-fit:cover;border-radius:6px;background:#000}
+.dbitem .p{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:16px}
+.dbitem .d{font-size:11px;color:#8fa3c0}
+.dbitem .x{margin-left:auto;padding:6px 9px;font-size:11px;background:#2a1c22;color:#f2b8c6}
+footer{flex:none;text-align:center;font-size:11px;color:#6b7d97;padding:5px 8px 7px;background:#0b1220;border-top:1px solid #162034}
+.searchbar{position:sticky;top:0;background:#0b1220;padding-bottom:8px;z-index:2}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="app_title">Lecteur de plaques</h1>
+  <span class="badge" id="count">0</span>
+  <select class="lang" id="lang" aria-label="Langue"><option value="fr">FR</option><option value="en">EN</option><option value="ru">RU</option></select>
+  <button id="btnSet" style="padding:8px 10px;background:#182337">⚙︎</button>
+</header>
+
+<div id="camWrap">
+  <video id="video" playsinline muted></video>
+  <div id="guide"><span id="guideLabel" data-i18n="guide">placez la plaque ici</span></div>
+  <div id="status"></div>
+  <div id="flash"></div>
+</div>
+
+<div class="controls">
+  <button id="btnStart" class="primary" data-i18n="btn_start">Démarrer</button>
+  <button id="btnShot" data-i18n="btn_shot">Capturer</button>
+  <button id="btnTorch" data-i18n="btn_torch">Torche</button>
+  <button id="btnSwitch" data-i18n="btn_cam">Caméra</button>
+</div>
+
+<div id="tabs">
+  <button id="tabList" class="on" data-i18n="tab_list">Dernières lectures</button>
+  <button id="tabAuto" data-i18n="tab_auto_on">Lecture auto : ON</button>
+  <button id="tabDb" data-i18n="tab_db">Base</button>
+</div>
+
+<div class="panel" id="list"><div class="empty" data-i18n="empty">Aucune plaque enregistrée.</div></div>
+
+<footer>Edit by Idrissdev@2027</footer>
+
+<div class="sheet" id="settings">
+  <header><h1 data-i18n="settings">Réglages</h1><button id="btnClose" style="padding:8px 12px;background:#182337" data-i18n="close">Fermer</button></header>
+  <div class="body">
+    <label data-i18n="fmt_label">Format attendu</label>
+    <select id="fmt">
+      <option value="any" data-i18n="fmt_any">Large (tout type de plaque)</option>
+      <option value="ru" data-i18n="fmt_ru">Russie — A123BC78</option>
+      <option value="gn" data-i18n="fmt_gn">Guinée — AA1234</option>
+    </select>
+    <label data-i18n="conf_label">Confiance minimale (%)</label>
+    <input id="conf" type="number" min="30" max="95" step="1" value="60">
+    <label data-i18n="interval_label">Intervalle entre deux lectures (secondes)</label>
+    <input id="interval" type="number" min="1" max="10" step="0.5" value="2">
+    <label data-i18n="zone_label">Zone de lecture</label>
+    <select id="zone">
+      <option value="center" data-i18n="zone_center">Cadre central (recommandé)</option>
+      <option value="full" data-i18n="zone_full">Image entière</option>
+    </select>
+    <label data-i18n="sync_label">Adresse de synchronisation (optionnel)</label>
+    <input id="sync" type="url" placeholder="https://…">
+    <div class="row"><button id="btnSync" data-i18n="sync_now">Synchroniser</button></div>
+    <div class="row">
+      <button id="btnInstall" class="primary" data-i18n="install">Installer sur le téléphone</button>
+    </div>
+    <div class="row">
+      <button id="btnExport" data-i18n="export">Exporter CSV</button>
+      <button id="btnShare" data-i18n="share">Partager</button>
+    </div>
+    <div class="row"><button id="btnClear" class="warn" data-i18n="clear">Tout effacer</button></div>
+    <p class="hint" data-i18n="hint">Chaque plaque acceptée est écrite immédiatement dans la base de données du téléphone, avec la date et l'heure. La reconnaissance se fait sur l'appareil : plaque nette et éclairée, véhicule à l'arrêt ou lent, téléphone stable, à 2–5 m.</p>
+  </div>
+</div>
+
+<div class="sheet" id="dbSheet">
+  <header><h1 data-i18n="db_title">Base de données</h1><button id="btnDbClose" style="padding:8px 12px;background:#182337" data-i18n="close">Fermer</button></header>
+  <div class="body">
+    <div class="searchbar"><input id="q" type="search" data-i18n-ph="search" placeholder="Rechercher une plaque ou une date"></div>
+    <div id="dbCount" class="hint"></div>
+    <div id="dbList"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const I18N = {
+  fr: { app_title:"Lecteur de plaques", guide:"placez la plaque ici", btn_start:"Démarrer", btn_stop:"Arrêter", btn_shot:"Capturer", btn_torch:"Torche", btn_cam:"Caméra",
+    tab_list:"Dernières lectures", tab_auto_on:"Lecture auto : ON", tab_auto_off:"Lecture auto : OFF", tab_db:"Base", empty:"Aucune plaque enregistrée.",
+    edit:"Corriger", del:"Suppr.", settings:"Réglages", close:"Fermer", fmt_label:"Format attendu", fmt_any:"Large (tout type de plaque)", fmt_ru:"Russie — A123BC78", fmt_gn:"Guinée — AA1234",
+    conf_label:"Confiance minimale (%)", interval_label:"Intervalle entre deux lectures (secondes)", zone_label:"Zone de lecture", zone_center:"Cadre central (recommandé)", zone_full:"Image entière",
+    sync_label:"Adresse de synchronisation (optionnel)", sync_now:"Synchroniser", export:"Exporter CSV", share:"Partager", clear:"Tout effacer", install:"Installer sur le téléphone",
+    hint:"Chaque plaque acceptée est écrite immédiatement dans la base de données du téléphone, avec la date et l'heure. La reconnaissance se fait sur l'appareil : plaque nette et éclairée, véhicule à l'arrêt ou lent, téléphone stable, à 2–5 m.",
+    db_title:"Base de données", search:"Rechercher une plaque ou une date", db_count:"{n} enregistrement(s) dans la base du téléphone",
+    loading_engine:"Chargement du moteur de lecture…", preparing:"Préparation…", ready:"Prêt", cam_active:"Caméra active", cam_stopped:"Caméra arrêtée",
+    cam_unavailable:"Caméra indisponible : ", start_first:"Démarrez la caméra.", engine_unavailable:"Moteur indisponible — vérifiez la connexion.",
+    nothing_read:"Rien lu. Rapprochez-vous et stabilisez.", weak:"Lecture faible : ", confirming:"Confirmation… ", retained:"Enregistré : ",
+    torch_on:"Torche allumée", torch_off:"Torche éteinte", torch_na:"Torche non disponible sur cette caméra.", torch_unavailable:"Torche indisponible.",
+    share_unsupported:"Partage non pris en charge — utilisez Exporter CSV.", confirm_delete:"Supprimer {p} ?", confirm_clear:"Effacer toutes les plaques enregistrées ?",
+    prompt_edit:"Corriger la plaque :", prompt_read:"Plaque lue ({c}%). Corrigez si besoin :", synced:"Synchronisé", sync_error:"Échec de synchronisation", saved:"Enregistré le {d} à {h}" },
+  en: { app_title:"Plate reader", guide:"place the plate here", btn_start:"Start", btn_stop:"Stop", btn_shot:"Capture", btn_torch:"Torch", btn_cam:"Camera",
+    tab_list:"Recent reads", tab_auto_on:"Auto read: ON", tab_auto_off:"Auto read: OFF", tab_db:"Database", empty:"No plates saved yet.",
+    edit:"Edit", del:"Delete", settings:"Settings", close:"Close", fmt_label:"Expected format", fmt_any:"Wide (any plate)", fmt_ru:"Russia — A123BC78", fmt_gn:"Guinea — AA1234",
+    conf_label:"Minimum confidence (%)", interval_label:"Interval between reads (seconds)", zone_label:"Read area", zone_center:"Center frame (recommended)", zone_full:"Whole image",
+    sync_label:"Sync address (optional)", sync_now:"Sync now", export:"Export CSV", share:"Share", clear:"Clear all", install:"Install on phone",
+    hint:"Every accepted plate is written immediately to the phone database with date and time. Recognition runs on the device: clean, well-lit plate, vehicle stopped or slow, steady phone, 2–5 m.",
+    db_title:"Database", search:"Search a plate or a date", db_count:"{n} record(s) in the phone database",
+    loading_engine:"Loading reader engine…", preparing:"Preparing…", ready:"Ready", cam_active:"Camera on", cam_stopped:"Camera stopped",
+    cam_unavailable:"Camera unavailable: ", start_first:"Start the camera first.", engine_unavailable:"Engine unavailable — check your connection.",
+    nothing_read:"Nothing read. Move closer and hold steady.", weak:"Weak read: ", confirming:"Confirming… ", retained:"Saved: ",
+    torch_on:"Torch on", torch_off:"Torch off", torch_na:"Torch not available on this camera.", torch_unavailable:"Torch unavailable.",
+    share_unsupported:"Sharing not supported — use Export CSV.", confirm_delete:"Delete {p}?", confirm_clear:"Erase all saved plates?",
+    prompt_edit:"Correct the plate:", prompt_read:"Plate read ({c}%). Correct if needed:", synced:"Synced", sync_error:"Sync failed", saved:"Saved on {d} at {h}" },
+  ru: { app_title:"Распознавание номеров", guide:"поместите номер сюда", btn_start:"Старт", btn_stop:"Стоп", btn_shot:"Снимок", btn_torch:"Фонарь", btn_cam:"Камера",
+    tab_list:"Последние", tab_auto_on:"Авточтение: ВКЛ", tab_auto_off:"Авточтение: ВЫКЛ", tab_db:"База", empty:"Номеров пока нет.",
+    edit:"Исправить", del:"Удалить", settings:"Настройки", close:"Закрыть", fmt_label:"Формат номера", fmt_any:"Любой формат", fmt_ru:"Россия — А123ВС78", fmt_gn:"Гвинея — AA1234",
+    conf_label:"Мин. уверенность (%)", interval_label:"Интервал между чтениями (сек)", zone_label:"Зона чтения", zone_center:"Центральная рамка", zone_full:"Всё изображение",
+    sync_label:"Адрес синхронизации (необязательно)", sync_now:"Синхронизировать", export:"Экспорт CSV", share:"Поделиться", clear:"Очистить всё", install:"Установить на телефон",
+    hint:"Каждый принятый номер сразу записывается в базу телефона с датой и временем. Распознавание идёт на устройстве: чистый освещённый номер, машина стоит или едет медленно, 2–5 м.",
+    db_title:"База данных", search:"Поиск по номеру или дате", db_count:"{n} записей в базе телефона",
+    loading_engine:"Загрузка движка…", preparing:"Подготовка…", ready:"Готово", cam_active:"Камера включена", cam_stopped:"Камера выключена",
+    cam_unavailable:"Камера недоступна: ", start_first:"Сначала включите камеру.", engine_unavailable:"Движок недоступен.",
+    nothing_read:"Ничего не распознано.", weak:"Слабое чтение: ", confirming:"Подтверждение… ", retained:"Сохранено: ",
+    torch_on:"Фонарь включён", torch_off:"Фонарь выключен", torch_na:"Фонарь недоступен.", torch_unavailable:"Фонарь недоступен.",
+    share_unsupported:"Обмен не поддерживается — используйте Экспорт CSV.", confirm_delete:"Удалить {p}?", confirm_clear:"Удалить все номера?",
+    prompt_edit:"Исправить номер:", prompt_read:"Номер ({c}%). Исправьте:", synced:"Синхронизировано", sync_error:"Ошибка синхронизации", saved:"Сохранено {d} в {h}" }
+};
+let lang = localStorage.getItem('plates_lang') || 'fr';
+if(!I18N[lang]) lang = 'fr';
+const t = (k, vars) => { let s = (I18N[lang] && I18N[lang][k]) || I18N.fr[k] || k; if(vars) Object.keys(vars).forEach(v => { s = s.replace('{' + v + '}', vars[v]); }); return s; };
+const $ = s => document.querySelector(s);
+const video = $('#video'), guide = $('#guide'), statusBox = $('#status'), flash = $('#flash');
+const listEl = $('#list'), countEl = $('#count');
+
+/* ---------- Base de données (IndexedDB) ---------- */
+const DB_NAME = 'plaques_db', STORE = 'lectures';
+let db = null;
+function openDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if(!d.objectStoreNames.contains(STORE)){
+        const s = d.createObjectStore(STORE, {keyPath:'id', autoIncrement:true});
+        s.createIndex('ts', 'ts');
+        s.createIndex('plate', 'plate');
+      }
+    };
+    r.onsuccess = () => { db = r.result; res(db); };
+    r.onerror = () => rej(r.error);
+  });
+}
+function store(mode){ return db.transaction(STORE, mode).objectStore(STORE); }
+function dbAdd(rec){ return new Promise((res, rej) => { const q = store('readwrite').add(rec); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+function dbPut(rec){ return new Promise((res, rej) => { const q = store('readwrite').put(rec); q.onsuccess = () => res(true); q.onerror = () => rej(q.error); }); }
+function dbDel(id){ return new Promise((res, rej) => { const q = store('readwrite').delete(id); q.onsuccess = () => res(true); q.onerror = () => rej(q.error); }); }
+function dbAll(){ return new Promise((res, rej) => { const out = []; const q = store('readonly').openCursor(); q.onsuccess = e => { const c = e.target.result; if(c){ out.push(c.value); c.continue(); } else { out.sort((a,b) => b.ts - a.ts); res(out); } }; q.onerror = () => rej(q.error); }); }
+
+let records = [];
+const cfg = Object.assign({fmt:'any', conf:60, interval:2, zone:'center', sync:''}, JSON.parse(localStorage.getItem('plates_cfg') || '{}'));
+function saveCfg(){ localStorage.setItem('plates_cfg', JSON.stringify(cfg)); }
+
+function fmtDate(ts){
+  const d = new Date(ts);
+  const loc = lang === 'ru' ? 'ru-RU' : (lang === 'en' ? 'en-GB' : 'fr-FR');
+  return { date: d.toLocaleDateString(loc), heure: d.toLocaleTimeString(loc), iso: d.toISOString() };
+}
+
+/* ---------- affichage ---------- */
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = t('app_title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $('#tabAuto').textContent = t(auto ? 'tab_auto_on' : 'tab_auto_off');
+  $('#btnStart').textContent = t(stream ? 'btn_stop' : 'btn_start');
+  $('#lang').value = lang;
+  render(); renderDb();
+}
+function status(msg, ms){
+  statusBox.textContent = msg; statusBox.classList.add('show');
+  clearTimeout(statusBox._t); if(ms) statusBox._t = setTimeout(() => statusBox.classList.remove('show'), ms);
+}
+function rowHtml(r, small){
+  const {date, heure} = fmtDate(r.ts);
+  return '<div class="' + (small ? 'dbitem' : 'item') + '" data-id="' + r.id + '">' +
+    (r.thumb ? '<img src="' + r.thumb + '" alt="">' : '') +
+    '<div class="meta"><div class="' + (small ? 'p' : 'plate') + '">' + r.plate + '</div><div class="' + (small ? 'd' : 'sub') + '">' + date + ' · ' + heure + (small ? '' : ' · ' + r.conf + '%') + '</div></div>' +
+    (small ? '<button class="x" data-act="del">✕</button>' :
+      '<div class="acts"><button data-act="edit">' + t('edit') + '</button><button data-act="del">' + t('del') + '</button></div>') +
+    '</div>';
+}
+function render(){
+  countEl.textContent = records.length;
+  if(!records.length){ listEl.innerHTML = '<div class="empty">' + t('empty') + '</div>'; return; }
+  listEl.innerHTML = records.slice(0, 40).map(r => rowHtml(r, false)).join('');
+}
+function renderDb(){
+  const q = ($('#q').value || '').trim().toLowerCase();
+  const rows = records.filter(r => {
+    if(!q) return true;
+    const {date, heure} = fmtDate(r.ts);
+    return r.plate.toLowerCase().includes(q) || date.includes(q) || heure.includes(q);
+  });
+  $('#dbCount').textContent = t('db_count', {n: records.length});
+  $('#dbList').innerHTML = rows.length ? rows.map(r => rowHtml(r, true)).join('') : '<div class="empty">' + t('empty') + '</div>';
+}
+
+listEl.addEventListener('click', async e => {
+  const btn = e.target.closest('button'); if(!btn) return;
+  const id = Number(e.target.closest('.item').dataset.id);
+  const rec = records.find(r => r.id === id); if(!rec) return;
+  if(btn.dataset.act === 'del'){
+    if(confirm(t('confirm_delete', {p: rec.plate}))){ await dbDel(id); records = records.filter(r => r.id !== id); render(); renderDb(); }
+  } else {
+    const v = prompt(t('prompt_edit'), rec.plate);
+    if(v && v.trim()){ rec.plate = clean(v).slice(0, 12) || rec.plate; await dbPut(rec); render(); renderDb(); }
+  }
+});
+$('#dbList').addEventListener('click', async e => {
+  const btn = e.target.closest('button'); if(!btn) return;
+  const id = Number(e.target.closest('.dbitem').dataset.id);
+  if(confirm(t('confirm_clear').replace('?', '') + ' #' + id + ' ?')){ await dbDel(id); records = records.filter(r => r.id !== id); render(); renderDb(); }
+});
+$('#q').addEventListener('input', renderDb);
+
+/* ---------- lecture ---------- */
+let stream = null, track = null, facing = 'environment', worker = null, workerReady = false;
+let auto = true, busy = false, timer = null, torchOn = false;
+const pending = new Map();
+
+function clean(x){ return (x || '').toUpperCase().replace(/[^A-Z0-9\u0410-\u042F]/g, ''); }
+function validPlate(p){
+  if(p.length < 4 || p.length > 10) return false;
+  const digits = (p.match(/[0-9]/g) || []).length;
+  const letters = (p.match(/[A-Z\u0410-\u042F]/g) || []).length;
+  if(digits < 2 || letters < 1) return false;
+  if(cfg.fmt === 'ru') return /^[ABEKMHOPCTYX]\d{3}[ABEKMHOPCTYX]{2}\d{2,3}$/.test(p);
+  if(cfg.fmt === 'gn') return /^[A-Z]{2}\d{3,4}$/.test(p);
+  return true;
+}
+function cropRect(){
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if(cfg.zone === 'full' || !vw) return {x:0, y:0, w:vw, h:vh};
+  const vr = video.getBoundingClientRect(), gr = guide.getBoundingClientRect();
+  const scale = Math.max(vr.width / vw, vr.height / vh);
+  const offX = (vr.width - vw * scale) / 2, offY = (vr.height - vh * scale) / 2;
+  let x = (gr.left - vr.left - offX) / scale, y = (gr.top - vr.top - offY) / scale;
+  let w = gr.width / scale, h = gr.height / scale;
+  x = Math.max(0, Math.min(vw - 10, x)); y = Math.max(0, Math.min(vh - 10, y));
+  w = Math.min(w, vw - x); h = Math.min(h, vh - y);
+  return {x, y, w, h};
+}
+function grab(){
+  const {x, y, w, h} = cropRect();
+  const s = Math.min(1, 900 / Math.max(1, w));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+  const ctx = c.getContext('2d');
+  ctx.filter = 'grayscale(1) contrast(1.9) brightness(1.12)';
+  ctx.drawImage(video, x, y, w, h, 0, 0, c.width, c.height);
+  return c;
+}
+function thumbOf(canvas){
+  const c = document.createElement('canvas');
+  const w = 240, h = Math.round(canvas.height * w / Math.max(1, canvas.width));
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(canvas, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', 0.55);
+}
+async function ensureWorker(){
+  if(workerReady) return;
+  status(t('loading_engine'));
+  worker = await Tesseract.createWorker('eng', 1, { logger: m => { if(m.status === 'loading language traineddata' || m.status === 'initializing') status(t('preparing') + ' ' + Math.round((m.progress||0)*100) + '%'); } });
+  await worker.setParameters({ tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', tessedit_pageseg_mode:'7', preserve_interword_spaces:'1' });
+  workerReady = true;
+  status(t('ready'), 1200);
+}
+function beep(){
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.12, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .18); o.start(); o.stop(ac.currentTime + .19); } catch(e){}
+}
+
+async function addRecord(plate, conf, canvas){
+  const ts = Date.now();
+  const {date, heure, iso} = fmtDate(ts);
+  const rec = {plate, ts, date, heure, iso, conf, thumb: thumbOf(canvas), synced:false};
+  rec.id = await dbAdd(rec);
+  records.unshift(rec);
+  render(); renderDb(); beep();
+  flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 120);
+  status(t('retained') + plate + ' — ' + heure, 2200);
+  syncRecord(rec);
+}
+async function syncRecord(rec){
+  if(!cfg.sync) return;
+  try {
+    await fetch(cfg.sync, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({plate:rec.plate, date:rec.date, heure:rec.heure, iso:rec.iso, confiance:rec.conf})});
+    rec.synced = true; await dbPut(rec);
+  } catch(e){ /* reste en attente */ }
+}
+async function syncAll(){
+  if(!cfg.sync) return status(lang === 'en' ? 'No sync address set.' : (lang === 'ru' ? 'Адрес не задан.' : 'Aucune adresse de synchronisation.'), 2500);
+  const todo = records.filter(r => !r.synced);
+  for(const r of todo){ await syncRecord(r); }
+  status(t('synced') + ' : ' + (todo.length - records.filter(r => !r.synced).length) + '/' + todo.length, 2500);
+}
+
+async function readOnce(manual){
+  if(!stream || busy || !workerReady) return;
+  busy = true;
+  try {
+    const canvas = grab();
+    const {data} = await worker.recognize(canvas);
+    const plate = clean(data.text);
+    const conf = Math.round(data.confidence || 0);
+    if(manual){
+      if(!plate){ status(t('nothing_read'), 2500); return; }
+      const v = prompt(t('prompt_read', {c: conf}), plate);
+      if(v && v.trim()) await addRecord(clean(v).slice(0, 12), conf, canvas);
+      return;
+    }
+    if(!validPlate(plate) || conf < cfg.conf){ pending.clear(); if(plate) status(t('weak') + plate, 1200); return; }
+    const recent = records.find(r => r.plate === plate && Date.now() - r.ts < 12000);
+    if(recent) return;
+    const n = (pending.get(plate) || 0) + 1;
+    pending.set(plate, n);
+    if(n >= 2 || conf >= 85){ pending.delete(plate); await addRecord(plate, conf, canvas); }
+    else status(t('confirming') + plate);
+  } catch(err){ console.error(err); }
+  finally { busy = false; }
+}
+function loop(){
+  clearTimeout(timer);
+  if(!auto || !stream) return;
+  timer = setTimeout(async () => { await readOnce(false); loop(); }, cfg.interval * 1000);
+}
+async function start(){
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing, width:{ideal:1920}, height:{ideal:1080}}, audio:false});
+    video.srcObject = stream; await video.play(); track = stream.getVideoTracks()[0];
+    $('#btnStart').textContent = t('btn_stop'); $('#btnStart').classList.remove('primary');
+    status(t('cam_active'), 1500);
+    await ensureWorker(); loop();
+  } catch(e){ status(t('cam_unavailable') + (e.message || e), 6000); }
+}
+function stop(){
+  clearTimeout(timer);
+  if(stream){ stream.getTracks().forEach(x => x.stop()); stream = null; track = null; }
+  $('#btnStart').textContent = t('btn_start'); $('#btnStart').classList.add('primary'); status(t('cam_stopped'), 1200);
+}
+
+$('#btnStart').onclick = () => stream ? stop() : start();
+$('#btnShot').onclick = async () => {
+  if(!stream) return status(t('start_first'), 2000);
+  if(!workerReady){ try { await ensureWorker(); } catch(e){ return status(t('engine_unavailable'), 4000); } }
+  readOnce(true);
+};
+$('#btnSwitch').onclick = async () => { facing = facing === 'environment' ? 'user' : 'environment'; if(stream){ stop(); await start(); } };
+$('#btnTorch').onclick = async () => {
+  if(!track) return status(t('start_first'), 1500);
+  try {
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if(!caps.torch) return status(t('torch_na'), 2200);
+    torchOn = !torchOn; await track.applyConstraints({advanced:[{torch: torchOn}]});
+    status(torchOn ? t('torch_on') : t('torch_off'), 1200);
+  } catch(e){ status(t('torch_unavailable'), 2000); }
+};
+$('#tabAuto').onclick = () => {
+  auto = !auto; $('#tabAuto').textContent = t(auto ? 'tab_auto_on' : 'tab_auto_off');
+  $('#tabAuto').classList.toggle('on', auto); auto ? loop() : clearTimeout(timer);
+};
+$('#tabDb').onclick = () => { renderDb(); $('#dbSheet').classList.add('open'); };
+$('#btnDbClose').onclick = () => $('#dbSheet').classList.remove('open');
+$('#lang').onchange = e => { lang = e.target.value; localStorage.setItem('plates_lang', lang); applyLang(); };
+
+const sheet = $('#settings');
+$('#btnSet').onclick = () => {
+  $('#fmt').value = cfg.fmt; $('#conf').value = cfg.conf; $('#interval').value = cfg.interval;
+  $('#zone').value = cfg.zone; $('#sync').value = cfg.sync || '';
+  sheet.classList.add('open');
+};
+$('#btnClose').onclick = () => sheet.classList.remove('open');
+$('#fmt').onchange = e => { cfg.fmt = e.target.value; saveCfg(); };
+$('#conf').onchange = e => { cfg.conf = Math.max(30, Math.min(95, +e.target.value || 60)); saveCfg(); };
+$('#interval').onchange = e => { cfg.interval = Math.max(1, Math.min(10, +e.target.value || 2)); saveCfg(); };
+$('#zone').onchange = e => { cfg.zone = e.target.value; saveCfg(); };
+$('#sync').onchange = e => { cfg.sync = e.target.value.trim(); saveCfg(); };
+$('#btnSync').onclick = syncAll;
+
+function csv(){
+  const lines = [['Plaque','Date','Heure','Horodatage ISO','Confiance (%)'].join(';')];
+  records.slice().sort((a,b) => a.ts - b.ts).forEach(r => {
+    const {date, heure, iso} = fmtDate(r.ts);
+    lines.push([r.plate, date, heure, iso, r.conf].join(';'));
+  });
+  return '\uFEFF' + lines.join('\r\n');
+}
+$('#btnExport').onclick = () => {
+  const blob = new Blob([csv()], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'plaques_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+};
+$('#btnShare').onclick = async () => {
+  const file = new File([csv()], 'plaques.csv', {type:'text/csv'});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try { await navigator.share({files:[file], title:t('app_title')}); } catch(e){}
+  } else { status(t('share_unsupported'), 3000); }
+};
+$('#btnClear').onclick = async () => {
+  if(confirm(t('confirm_clear'))){
+    for(const r of records){ await dbDel(r.id); }
+    records = []; render(); renderDb();
+  }
+};
+
+let deferredPrompt = null, installed = false;
+const btnInstall = $('#btnInstall');
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
+window.addEventListener('appinstalled', () => { installed = true; btnInstall.disabled = true; });
+btnInstall.onclick = async () => {
+  if(installed) return;
+  if(deferredPrompt){ deferredPrompt.prompt(); const r = await deferredPrompt.userChoice; deferredPrompt = null; }
+  else { status(lang === 'en' ? 'Chrome menu ⋮ then Install app' : (lang === 'ru' ? 'Меню Chrome ⋮ → Установить' : 'Menu Chrome ⋮ puis Installer l’application'), 5000); }
+};
+if(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone){ installed = true; btnInstall.disabled = true; }
+
+(async () => {
+  try { await openDB(); records = await dbAll(); } catch(e){ console.error(e); }
+  applyLang();
+})();
+</script>
+</body>
+</html>
