@@ -1,0 +1,37 @@
+{
+  "name": "Lecteur de plaques",
+  "short_name": "Plaques",
+  "description": "Lire et enregistrer les plaques d'immatriculation avec la caméra.",
+  "start_url": "https://issatenor2023-ui.github.io/lecteur-plaques/index.html",
+  "scope": "https://issatenor2023-ui.github.io/lecteur-plaques/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "lang": "fr",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "https://issatenor2023-ui.github.io/lecteur-plaques/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://issatenor2023-ui.github.io/lecteur-plaques/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://issatenor2023-ui.github.io/lecteur-plaques/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
