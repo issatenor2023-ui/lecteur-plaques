@@ -1,0 +1,16 @@
+{
+  "name": "Alerte Arme",
+  "short_name": "Alerte",
+  "description": "Détection d'arme par caméra avec cadre, alerte sonore et journal des alertes.",
+  "start_url": "https://issatenor2023-ui.github.io/lecteur-plaques/arme.html",
+  "scope": "https://issatenor2023-ui.github.io/lecteur-plaques/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "lang": "fr",
+  "icons": [
+    { "src": "https://issatenor2023-ui.github.io/lecteur-plaques/icon-warn-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "https://issatenor2023-ui.github.io/lecteur-plaques/icon-warn-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
