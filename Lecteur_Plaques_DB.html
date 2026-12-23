@@ -32,6 +32,11 @@ button.warn{background:#8a2c2c}
 #tabs{display:flex;gap:8px;padding:8px 12px 0;background:#111a2c}
 #tabs button{flex:1;font-size:12px;padding:8px;background:#182337}
 #tabs button.on{background:#1f6feb}
+#recBar{display:none;align-items:center;gap:8px;padding:7px 12px;background:#0f1a2e;border-bottom:1px solid #1e2a42;font-size:12px;color:#cfe0f5}
+#recBar.on{display:flex}
+#recBar .dot{width:9px;height:9px;border-radius:50%;background:#ff4d5e;flex:none;animation:recpulse 1.2s infinite}
+@keyframes recpulse{0%,100%{opacity:1}50%{opacity:.25}}
+#recBar b{color:#fff}
 .panel{background:#111a2c;max-height:30vh;overflow:auto;padding:6px 12px 10px}
 .item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1c273c}
 .item img{width:96px;height:54px;object-fit:cover;border-radius:6px;background:#000;flex:none}
@@ -87,9 +92,11 @@ footer{flex:none;text-align:center;font-size:11px;color:#6b7d97;padding:5px 8px 
   <button id="tabDb" data-i18n="tab_db">Base</button>
 </div>
 
+<div id="recBar"><span class="dot"></span><span id="recText"></span></div>
+
 <div class="panel" id="list"><div class="empty" data-i18n="empty">Aucune plaque enregistrée.</div></div>
 
-<footer>Edit by Idrissdev@2027</footer>
+<footer>Edit by Idrissdev@2027 · Base v2</footer>
 
 <div class="sheet" id="settings">
   <header><h1 data-i18n="settings">Réglages</h1><button id="btnClose" style="padding:8px 12px;background:#182337" data-i18n="close">Fermer</button></header>
@@ -104,6 +111,8 @@ footer{flex:none;text-align:center;font-size:11px;color:#6b7d97;padding:5px 8px 
     <input id="conf" type="number" min="30" max="95" step="1" value="60">
     <label data-i18n="interval_label">Intervalle entre deux lectures (secondes)</label>
     <input id="interval" type="number" min="1" max="10" step="0.5" value="2">
+    <label data-i18n="repeat_label">Délai avant de réenregistrer la même plaque (secondes)</label>
+    <input id="repeat" type="number" min="5" max="600" step="5" value="30">
     <label data-i18n="zone_label">Zone de lecture</label>
     <select id="zone">
       <option value="center" data-i18n="zone_center">Cadre central (recommandé)</option>
@@ -128,6 +137,7 @@ footer{flex:none;text-align:center;font-size:11px;color:#6b7d97;padding:5px 8px 
   <header><h1 data-i18n="db_title">Base de données</h1><button id="btnDbClose" style="padding:8px 12px;background:#182337" data-i18n="close">Fermer</button></header>
   <div class="body">
     <div class="searchbar"><input id="q" type="search" data-i18n-ph="search" placeholder="Rechercher une plaque ou une date"></div>
+    <div id="dbVer" class="hint" data-i18n="db_ver">Base locale IndexedDB · version 2</div>
     <div id="dbCount" class="hint"></div>
     <div id="dbList"></div>
   </div>
@@ -148,7 +158,7 @@ const I18N = {
     nothing_read:"Rien lu. Rapprochez-vous et stabilisez.", weak:"Lecture faible : ", confirming:"Confirmation… ", retained:"Enregistré : ",
     torch_on:"Torche allumée", torch_off:"Torche éteinte", torch_na:"Torche non disponible sur cette caméra.", torch_unavailable:"Torche indisponible.",
     share_unsupported:"Partage non pris en charge — utilisez Exporter CSV.", confirm_delete:"Supprimer {p} ?", confirm_clear:"Effacer toutes les plaques enregistrées ?",
-    prompt_edit:"Corriger la plaque :", prompt_read:"Plaque lue ({c}%). Corrigez si besoin :", synced:"Synchronisé", sync_error:"Échec de synchronisation", saved:"Enregistré le {d} à {h}" },
+    prompt_edit:"Corriger la plaque :", prompt_read:"Plaque lue ({c}%). Corrigez si besoin :", synced:"Synchronisé", sync_error:"Échec de synchronisation", saved:"Enregistré le {d} à {h}", rec_active:"Enregistrement en cours — {n} plaque(s) dans cette session", rec_auto_off:"Enregistrement en cours — lecture auto en pause", repeat_label:"Délai avant de réenregistrer la même plaque (secondes)", db_ver:"Base locale IndexedDB · version 2 · {s} session(s) d'enregistrement" },
   en: { app_title:"Plate reader", guide:"place the plate here", btn_start:"Start", btn_stop:"Stop", btn_shot:"Capture", btn_torch:"Torch", btn_cam:"Camera",
     tab_list:"Recent reads", tab_auto_on:"Auto read: ON", tab_auto_off:"Auto read: OFF", tab_db:"Database", empty:"No plates saved yet.",
     edit:"Edit", del:"Delete", settings:"Settings", close:"Close", fmt_label:"Expected format", fmt_any:"Wide (any plate)", fmt_ru:"Russia — A123BC78", fmt_gn:"Guinea — AA1234",
@@ -161,7 +171,7 @@ const I18N = {
     nothing_read:"Nothing read. Move closer and hold steady.", weak:"Weak read: ", confirming:"Confirming… ", retained:"Saved: ",
     torch_on:"Torch on", torch_off:"Torch off", torch_na:"Torch not available on this camera.", torch_unavailable:"Torch unavailable.",
     share_unsupported:"Sharing not supported — use Export CSV.", confirm_delete:"Delete {p}?", confirm_clear:"Erase all saved plates?",
-    prompt_edit:"Correct the plate:", prompt_read:"Plate read ({c}%). Correct if needed:", synced:"Synced", sync_error:"Sync failed", saved:"Saved on {d} at {h}" },
+    prompt_edit:"Correct the plate:", prompt_read:"Plate read ({c}%). Correct if needed:", synced:"Synced", sync_error:"Sync failed", saved:"Saved on {d} at {h}", rec_active:"Recording — {n} plate(s) in this session", rec_auto_off:"Recording — auto read paused", repeat_label:"Delay before recording the same plate again (seconds)", db_ver:"Local IndexedDB database · version 2 · {s} recording session(s)" },
   ru: { app_title:"Распознавание номеров", guide:"поместите номер сюда", btn_start:"Старт", btn_stop:"Стоп", btn_shot:"Снимок", btn_torch:"Фонарь", btn_cam:"Камера",
     tab_list:"Последние", tab_auto_on:"Авточтение: ВКЛ", tab_auto_off:"Авточтение: ВЫКЛ", tab_db:"База", empty:"Номеров пока нет.",
     edit:"Исправить", del:"Удалить", settings:"Настройки", close:"Закрыть", fmt_label:"Формат номера", fmt_any:"Любой формат", fmt_ru:"Россия — А123ВС78", fmt_gn:"Гвинея — AA1234",
@@ -174,7 +184,7 @@ const I18N = {
     nothing_read:"Ничего не распознано.", weak:"Слабое чтение: ", confirming:"Подтверждение… ", retained:"Сохранено: ",
     torch_on:"Фонарь включён", torch_off:"Фонарь выключен", torch_na:"Фонарь недоступен.", torch_unavailable:"Фонарь недоступен.",
     share_unsupported:"Обмен не поддерживается — используйте Экспорт CSV.", confirm_delete:"Удалить {p}?", confirm_clear:"Удалить все номера?",
-    prompt_edit:"Исправить номер:", prompt_read:"Номер ({c}%). Исправьте:", synced:"Синхронизировано", sync_error:"Ошибка синхронизации", saved:"Сохранено {d} в {h}" }
+    prompt_edit:"Исправить номер:", prompt_read:"Номер ({c}%). Исправьте:", synced:"Синхронизировано", sync_error:"Ошибка синхронизации", saved:"Сохранено {d} в {h}", rec_active:"Запись идёт — {n} номер(ов) в этой сессии", rec_auto_off:"Запись идёт — авточтение на паузе", repeat_label:"Задержка перед повторной записью того же номера (секунды)", db_ver:"Локальная база IndexedDB · версия 2 · сессий записи: {s}" }
 };
 let lang = localStorage.getItem('plates_lang') || 'fr';
 if(!I18N[lang]) lang = 'fr';
@@ -183,18 +193,25 @@ const $ = s => document.querySelector(s);
 const video = $('#video'), guide = $('#guide'), statusBox = $('#status'), flash = $('#flash');
 const listEl = $('#list'), countEl = $('#count');
 
-/* ---------- Base de données (IndexedDB) ---------- */
-const DB_NAME = 'plaques_db', STORE = 'lectures';
-let db = null;
+/* ---------- Base de données (IndexedDB, version 2) ---------- */
+const DB_NAME = 'plaques_db', DB_VERSION = 2, STORE = 'lectures', SSTORE = 'sessions';
+let db = null, currentSession = null, sessions = [];
 function openDB(){
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 1);
+    const r = indexedDB.open(DB_NAME, DB_VERSION);
     r.onupgradeneeded = () => {
-      const d = r.result;
+      const d = r.result, tx = r.transaction;
       if(!d.objectStoreNames.contains(STORE)){
         const s = d.createObjectStore(STORE, {keyPath:'id', autoIncrement:true});
         s.createIndex('ts', 'ts');
         s.createIndex('plate', 'plate');
+      }
+      let lectures = null;
+      try { lectures = tx.objectStore(STORE); } catch(e){}
+      if(lectures && !lectures.indexNames.contains('sessionId')) lectures.createIndex('sessionId', 'sessionId');
+      if(!d.objectStoreNames.contains(SSTORE)){
+        const ss = d.createObjectStore(SSTORE, {keyPath:'id', autoIncrement:true});
+        ss.createIndex('startedAt', 'startedAt');
       }
     };
     r.onsuccess = () => { db = r.result; res(db); };
@@ -206,9 +223,12 @@ function dbAdd(rec){ return new Promise((res, rej) => { const q = store('readwri
 function dbPut(rec){ return new Promise((res, rej) => { const q = store('readwrite').put(rec); q.onsuccess = () => res(true); q.onerror = () => rej(q.error); }); }
 function dbDel(id){ return new Promise((res, rej) => { const q = store('readwrite').delete(id); q.onsuccess = () => res(true); q.onerror = () => rej(q.error); }); }
 function dbAll(){ return new Promise((res, rej) => { const out = []; const q = store('readonly').openCursor(); q.onsuccess = e => { const c = e.target.result; if(c){ out.push(c.value); c.continue(); } else { out.sort((a,b) => b.ts - a.ts); res(out); } }; q.onerror = () => rej(q.error); }); }
+function sessAdd(s){ return new Promise((res, rej) => { const q = db.transaction(SSTORE, 'readwrite').objectStore(SSTORE).add(s); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+function sessPut(s){ return new Promise((res, rej) => { const q = db.transaction(SSTORE, 'readwrite').objectStore(SSTORE).put(s); q.onsuccess = () => res(true); q.onerror = () => rej(q.error); }); }
+function sessAll(){ return new Promise((res, rej) => { const out = []; const q = db.transaction(SSTORE, 'readonly').objectStore(SSTORE).openCursor(); q.onsuccess = e => { const c = e.target.result; if(c){ out.push(c.value); c.continue(); } else res(out); }; q.onerror = () => rej(q.error); }); }
 
 let records = [];
-const cfg = Object.assign({fmt:'any', conf:60, interval:2, zone:'center', sync:''}, JSON.parse(localStorage.getItem('plates_cfg') || '{}'));
+const cfg = Object.assign({fmt:'any', conf:60, interval:2, zone:'center', sync:'', repeat:30}, JSON.parse(localStorage.getItem('plates_cfg') || '{}'));
 function saveCfg(){ localStorage.setItem('plates_cfg', JSON.stringify(cfg)); }
 
 function fmtDate(ts){
@@ -226,7 +246,7 @@ function applyLang(){
   $('#tabAuto').textContent = t(auto ? 'tab_auto_on' : 'tab_auto_off');
   $('#btnStart').textContent = t(stream ? 'btn_stop' : 'btn_start');
   $('#lang').value = lang;
-  render(); renderDb();
+  render(); renderDb(); renderRec();
 }
 function status(msg, ms){
   statusBox.textContent = msg; statusBox.classList.add('show');
@@ -254,7 +274,17 @@ function renderDb(){
     return r.plate.toLowerCase().includes(q) || date.includes(q) || heure.includes(q);
   });
   $('#dbCount').textContent = t('db_count', {n: records.length});
+  const dv = $('#dbVer'); if(dv) dv.textContent = t('db_ver', {s: sessions.length});
   $('#dbList').innerHTML = rows.length ? rows.map(r => rowHtml(r, true)).join('') : '<div class="empty">' + t('empty') + '</div>';
+}
+function renderRec(){
+  const bar = $('#recBar'), tx = $('#recText');
+  if(!bar || !tx) return;
+  bar.classList.toggle('on', !!currentSession);
+  if(currentSession){
+    const n = records.filter(r => r.sessionId === currentSession.id).length;
+    tx.innerHTML = auto ? t('rec_active', {n: '<b>' + n + '</b>'}) : t('rec_auto_off');
+  }
 }
 
 listEl.addEventListener('click', async e => {
@@ -333,12 +363,30 @@ function beep(){
     g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .18); o.start(); o.stop(ac.currentTime + .19); } catch(e){}
 }
 
+async function sessionOpen(){
+  const s = {startedAt: Date.now(), endedAt: null, mode: 'auto', count: 0};
+  try { s.id = await sessAdd(s); sessions.push(s); currentSession = s; renderDb(); renderRec(); } catch(e){ console.error(e); }
+}
+async function sessionUpdate(){
+  if(!currentSession) return;
+  currentSession.count = records.filter(r => r.sessionId === currentSession.id).length;
+  currentSession.endedAt = Date.now();
+  try { await sessPut(Object.assign({}, currentSession)); } catch(e){}
+  renderRec();
+}
+async function sessionClose(){
+  if(!currentSession) return;
+  await sessionUpdate();
+  currentSession = null;
+  renderRec();
+}
 async function addRecord(plate, conf, canvas){
   const ts = Date.now();
   const {date, heure, iso} = fmtDate(ts);
-  const rec = {plate, ts, date, heure, iso, conf, thumb: thumbOf(canvas), synced:false};
+  const rec = {plate, ts, date, heure, iso, conf, thumb: thumbOf(canvas), synced:false, sessionId: currentSession ? currentSession.id : null};
   rec.id = await dbAdd(rec);
   records.unshift(rec);
+  if(currentSession) await sessionUpdate();
   render(); renderDb(); beep();
   flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 120);
   status(t('retained') + plate + ' — ' + heure, 2200);
@@ -373,7 +421,8 @@ async function readOnce(manual){
       return;
     }
     if(!validPlate(plate) || conf < cfg.conf){ pending.clear(); if(plate) status(t('weak') + plate, 1200); return; }
-    const recent = records.find(r => r.plate === plate && Date.now() - r.ts < 12000);
+    const wait = (cfg.repeat || 30) * 1000;
+    const recent = records.find(r => r.plate === plate && Date.now() - r.ts < wait);
     if(recent) return;
     const n = (pending.get(plate) || 0) + 1;
     pending.set(plate, n);
@@ -393,13 +442,16 @@ async function start(){
     video.srcObject = stream; await video.play(); track = stream.getVideoTracks()[0];
     $('#btnStart').textContent = t('btn_stop'); $('#btnStart').classList.remove('primary');
     status(t('cam_active'), 1500);
+    await sessionOpen();
     await ensureWorker(); loop();
   } catch(e){ status(t('cam_unavailable') + (e.message || e), 6000); }
 }
 function stop(){
   clearTimeout(timer);
   if(stream){ stream.getTracks().forEach(x => x.stop()); stream = null; track = null; }
-  $('#btnStart').textContent = t('btn_start'); $('#btnStart').classList.add('primary'); status(t('cam_stopped'), 1200);
+  $('#btnStart').textContent = t('btn_start'); $('#btnStart').classList.add('primary');
+  sessionClose();
+  status(t('cam_stopped'), 1200);
 }
 
 $('#btnStart').onclick = () => stream ? stop() : start();
@@ -420,7 +472,7 @@ $('#btnTorch').onclick = async () => {
 };
 $('#tabAuto').onclick = () => {
   auto = !auto; $('#tabAuto').textContent = t(auto ? 'tab_auto_on' : 'tab_auto_off');
-  $('#tabAuto').classList.toggle('on', auto); auto ? loop() : clearTimeout(timer);
+  $('#tabAuto').classList.toggle('on', auto); auto ? loop() : clearTimeout(timer); renderRec();
 };
 $('#tabDb').onclick = () => { renderDb(); $('#dbSheet').classList.add('open'); };
 $('#btnDbClose').onclick = () => $('#dbSheet').classList.remove('open');
@@ -428,7 +480,7 @@ $('#lang').onchange = e => { lang = e.target.value; localStorage.setItem('plates
 
 const sheet = $('#settings');
 $('#btnSet').onclick = () => {
-  $('#fmt').value = cfg.fmt; $('#conf').value = cfg.conf; $('#interval').value = cfg.interval;
+  $('#fmt').value = cfg.fmt; $('#conf').value = cfg.conf; $('#interval').value = cfg.interval; $('#repeat').value = cfg.repeat;
   $('#zone').value = cfg.zone; $('#sync').value = cfg.sync || '';
   sheet.classList.add('open');
 };
@@ -436,15 +488,16 @@ $('#btnClose').onclick = () => sheet.classList.remove('open');
 $('#fmt').onchange = e => { cfg.fmt = e.target.value; saveCfg(); };
 $('#conf').onchange = e => { cfg.conf = Math.max(30, Math.min(95, +e.target.value || 60)); saveCfg(); };
 $('#interval').onchange = e => { cfg.interval = Math.max(1, Math.min(10, +e.target.value || 2)); saveCfg(); };
+$('#repeat').onchange = e => { cfg.repeat = Math.max(5, Math.min(600, +e.target.value || 30)); saveCfg(); };
 $('#zone').onchange = e => { cfg.zone = e.target.value; saveCfg(); };
 $('#sync').onchange = e => { cfg.sync = e.target.value.trim(); saveCfg(); };
 $('#btnSync').onclick = syncAll;
 
 function csv(){
-  const lines = [['Plaque','Date','Heure','Horodatage ISO','Confiance (%)'].join(';')];
+  const lines = [['Plaque','Date','Heure','Horodatage ISO','Confiance (%)','Session'].join(';')];
   records.slice().sort((a,b) => a.ts - b.ts).forEach(r => {
     const {date, heure, iso} = fmtDate(r.ts);
-    lines.push([r.plate, date, heure, iso, r.conf].join(';'));
+    lines.push([r.plate, date, heure, iso, r.conf, r.sessionId || ''].join(';'));
   });
   return '\uFEFF' + lines.join('\r\n');
 }
@@ -480,7 +533,22 @@ btnInstall.onclick = async () => {
 if(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone){ installed = true; btnInstall.disabled = true; }
 
 (async () => {
-  try { await openDB(); records = await dbAll(); } catch(e){ console.error(e); }
+  try {
+    await openDB();
+    try { sessions = await sessAll(); } catch(e){ sessions = []; }
+    // Reprise des plaques de l'ancienne version (localStorage plates_v1)
+    if(!localStorage.getItem('plates_v1_migrated')){
+      let old = [];
+      try { old = JSON.parse(localStorage.getItem('plates_v1') || '[]'); } catch(e){ old = []; }
+      for(const o of old){
+        if(!o || !o.plate || !o.ts) continue;
+        const {date, heure, iso} = fmtDate(o.ts);
+        try { await dbAdd({plate:o.plate, ts:o.ts, date, heure, iso, conf:o.conf || 0, thumb:o.thumb || '', synced:false, sessionId:null, imported:true}); } catch(e){}
+      }
+      localStorage.setItem('plates_v1_migrated', '1');
+    }
+    records = await dbAll();
+  } catch(e){ console.error(e); }
   applyLang();
 })();
 </script>
