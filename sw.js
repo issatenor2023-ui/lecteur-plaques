@@ -1,5 +1,5 @@
-const CACHE = 'plaques-v2';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'plaques-v3';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './Lecteur_Plaques_DB.html'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
