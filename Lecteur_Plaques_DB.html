@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Lecteur de plaques</title>
@@ -68,6 +69,7 @@ footer{flex:none;text-align:center;font-size:11px;color:#6b7d97;padding:5px 8px 
 <header>
   <h1 data-i18n="app_title">Lecteur de plaques</h1>
   <span class="badge" id="count">0</span>
+  <button id="btnInstallTop" style="display:none;padding:8px 10px;background:#1f6feb;color:#fff;font-size:12px" data-i18n="install_short">Installer</button>
   <select class="lang" id="lang" aria-label="Langue"><option value="fr">FR</option><option value="en">EN</option><option value="ru">RU</option></select>
   <button id="btnSet" style="padding:8px 10px;background:#182337">⚙︎</button>
 </header>
@@ -158,7 +160,7 @@ const I18N = {
     nothing_read:"Rien lu. Rapprochez-vous et stabilisez.", weak:"Lecture faible : ", confirming:"Confirmation… ", retained:"Enregistré : ",
     torch_on:"Torche allumée", torch_off:"Torche éteinte", torch_na:"Torche non disponible sur cette caméra.", torch_unavailable:"Torche indisponible.",
     share_unsupported:"Partage non pris en charge — utilisez Exporter CSV.", confirm_delete:"Supprimer {p} ?", confirm_clear:"Effacer toutes les plaques enregistrées ?",
-    prompt_edit:"Corriger la plaque :", prompt_read:"Plaque lue ({c}%). Corrigez si besoin :", synced:"Synchronisé", sync_error:"Échec de synchronisation", saved:"Enregistré le {d} à {h}", rec_active:"Enregistrement en cours — {n} plaque(s) dans cette session", rec_auto_off:"Enregistrement en cours — lecture auto en pause", repeat_label:"Délai avant de réenregistrer la même plaque (secondes)", db_ver:"Base locale IndexedDB · version 2 · {s} session(s) d'enregistrement" },
+    prompt_edit:"Corriger la plaque :", prompt_read:"Plaque lue ({c}%). Corrigez si besoin :", synced:"Synchronisé", sync_error:"Échec de synchronisation", saved:"Enregistré le {d} à {h}", rec_active:"Enregistrement en cours — {n} plaque(s) dans cette session", rec_auto_off:"Enregistrement en cours — lecture auto en pause", repeat_label:"Délai avant de réenregistrer la même plaque (secondes)", db_ver:"Base locale IndexedDB · version 2 · {s} session(s) d'enregistrement", install_short:"Installer" },
   en: { app_title:"Plate reader", guide:"place the plate here", btn_start:"Start", btn_stop:"Stop", btn_shot:"Capture", btn_torch:"Torch", btn_cam:"Camera",
     tab_list:"Recent reads", tab_auto_on:"Auto read: ON", tab_auto_off:"Auto read: OFF", tab_db:"Database", empty:"No plates saved yet.",
     edit:"Edit", del:"Delete", settings:"Settings", close:"Close", fmt_label:"Expected format", fmt_any:"Wide (any plate)", fmt_ru:"Russia — A123BC78", fmt_gn:"Guinea — AA1234",
@@ -171,7 +173,7 @@ const I18N = {
     nothing_read:"Nothing read. Move closer and hold steady.", weak:"Weak read: ", confirming:"Confirming… ", retained:"Saved: ",
     torch_on:"Torch on", torch_off:"Torch off", torch_na:"Torch not available on this camera.", torch_unavailable:"Torch unavailable.",
     share_unsupported:"Sharing not supported — use Export CSV.", confirm_delete:"Delete {p}?", confirm_clear:"Erase all saved plates?",
-    prompt_edit:"Correct the plate:", prompt_read:"Plate read ({c}%). Correct if needed:", synced:"Synced", sync_error:"Sync failed", saved:"Saved on {d} at {h}", rec_active:"Recording — {n} plate(s) in this session", rec_auto_off:"Recording — auto read paused", repeat_label:"Delay before recording the same plate again (seconds)", db_ver:"Local IndexedDB database · version 2 · {s} recording session(s)" },
+    prompt_edit:"Correct the plate:", prompt_read:"Plate read ({c}%). Correct if needed:", synced:"Synced", sync_error:"Sync failed", saved:"Saved on {d} at {h}", rec_active:"Recording — {n} plate(s) in this session", rec_auto_off:"Recording — auto read paused", repeat_label:"Delay before recording the same plate again (seconds)", db_ver:"Local IndexedDB database · version 2 · {s} recording session(s)", install_short:"Install" },
   ru: { app_title:"Распознавание номеров", guide:"поместите номер сюда", btn_start:"Старт", btn_stop:"Стоп", btn_shot:"Снимок", btn_torch:"Фонарь", btn_cam:"Камера",
     tab_list:"Последние", tab_auto_on:"Авточтение: ВКЛ", tab_auto_off:"Авточтение: ВЫКЛ", tab_db:"База", empty:"Номеров пока нет.",
     edit:"Исправить", del:"Удалить", settings:"Настройки", close:"Закрыть", fmt_label:"Формат номера", fmt_any:"Любой формат", fmt_ru:"Россия — А123ВС78", fmt_gn:"Гвинея — AA1234",
@@ -184,7 +186,7 @@ const I18N = {
     nothing_read:"Ничего не распознано.", weak:"Слабое чтение: ", confirming:"Подтверждение… ", retained:"Сохранено: ",
     torch_on:"Фонарь включён", torch_off:"Фонарь выключен", torch_na:"Фонарь недоступен.", torch_unavailable:"Фонарь недоступен.",
     share_unsupported:"Обмен не поддерживается — используйте Экспорт CSV.", confirm_delete:"Удалить {p}?", confirm_clear:"Удалить все номера?",
-    prompt_edit:"Исправить номер:", prompt_read:"Номер ({c}%). Исправьте:", synced:"Синхронизировано", sync_error:"Ошибка синхронизации", saved:"Сохранено {d} в {h}", rec_active:"Запись идёт — {n} номер(ов) в этой сессии", rec_auto_off:"Запись идёт — авточтение на паузе", repeat_label:"Задержка перед повторной записью того же номера (секунды)", db_ver:"Локальная база IndexedDB · версия 2 · сессий записи: {s}" }
+    prompt_edit:"Исправить номер:", prompt_read:"Номер ({c}%). Исправьте:", synced:"Синхронизировано", sync_error:"Ошибка синхронизации", saved:"Сохранено {d} в {h}", rec_active:"Запись идёт — {n} номер(ов) в этой сессии", rec_auto_off:"Запись идёт — авточтение на паузе", repeat_label:"Задержка перед повторной записью того же номера (секунды)", db_ver:"Локальная база IndexedDB · версия 2 · сессий записи: {s}", install_short:"Установить" }
 };
 let lang = localStorage.getItem('plates_lang') || 'fr';
 if(!I18N[lang]) lang = 'fr';
@@ -523,14 +525,17 @@ $('#btnClear').onclick = async () => {
 
 let deferredPrompt = null, installed = false;
 const btnInstall = $('#btnInstall');
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
-window.addEventListener('appinstalled', () => { installed = true; btnInstall.disabled = true; });
+const btnInstallTop = $('#btnInstallTop');
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if(btnInstallTop) btnInstallTop.style.display = ''; });
+window.addEventListener('appinstalled', () => { installed = true; btnInstall.disabled = true; if(btnInstallTop) btnInstallTop.style.display = 'none'; });
+if(btnInstallTop) btnInstallTop.onclick = () => btnInstall.click();
+if('serviceWorker' in navigator){ window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); }); }
 btnInstall.onclick = async () => {
   if(installed) return;
   if(deferredPrompt){ deferredPrompt.prompt(); const r = await deferredPrompt.userChoice; deferredPrompt = null; }
   else { status(lang === 'en' ? 'Chrome menu ⋮ then Install app' : (lang === 'ru' ? 'Меню Chrome ⋮ → Установить' : 'Menu Chrome ⋮ puis Installer l’application'), 5000); }
 };
-if(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone){ installed = true; btnInstall.disabled = true; }
+if(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone){ installed = true; btnInstall.disabled = true; if(btnInstallTop) btnInstallTop.style.display = 'none'; }
 
 (async () => {
   try {
